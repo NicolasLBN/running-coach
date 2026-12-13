@@ -1,0 +1,25 @@
+# Questions de test du coach LLM. Les réponses attendues sont calculées par le code
+# (coach report, outils) à la date `today` ; une question passe si la réponse contient
+# l'une des valeurs de `attendu` (virgule ou point acceptés).
+today: "2026-12-09"
+questions:
+  - question: "Combien de km de course ai-je faits la semaine du lundi 23 novembre 2026 ?"
+    attendu: ["55.1"]
+  - question: "Combien de sorties de course la semaine du lundi 23 novembre 2026 ?"
+    attendu: ["7 sorties", "7 courses", "sept"]
+  - question: "Combien de km ai-je couru la semaine du lundi 16 novembre 2026 ?"
+    attendu: ["57.8"]
+  - question: "Quelle a été ma plus longue sortie la semaine du lundi 30 novembre 2026 ?"
+    attendu: ["21.1"]
+  - question: "Quelle est ma forme (CTL) actuelle ?"
+    attendu: ["46.2", "46"]
+  - question: "Quel est mon ratio de charge 7 jours / 28 jours ?"
+    attendu: ["1.12"]
+  - question: "Quel pourcentage de mon temps de course était en Z1-Z2 sur les 28 derniers jours ?"
+    attendu: ["69"]
+  - question: "Si je cours un semi en 1:30:00, quel temps peut-on prédire sur marathon ?"
+    attendu: ["3:07"]
+  - question: "Avec un VDOT de 50, quelle est mon allure au seuil ?"
+    attendu: ["4:15"]
+  - question: "Quelle allure moyenne faut-il tenir pour courir un marathon en 3:10:00 ?"
+    attendu: ["4:30"]

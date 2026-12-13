@@ -1,0 +1,50 @@
+# Ce que le coach sait de toi en dehors des chiffres. Les champs à null sont « à remplir » :
+# le coach te les demandera au lieu de les supposer.
+
+athlete:
+  name: Nicolas
+  hr_max: 195
+  lthr: 177            # FC au seuil (intervals.icu)
+  resting_hr: 58
+  threshold_pace: "4:25/km"
+
+goals:
+  - name: Semi-marathon
+    date: "2027-01-XX"   # course à choisir (format AAAA-MM-JJ une fois fixée)
+    distance_km: 21.0975
+    target: "1:29:59"
+    priority: B
+  - name: Marathon de Milan
+    date: "2027-04-XX"   # à confirmer
+    distance_km: 42.195
+    target: "3:10:00"
+    priority: A
+
+availability:
+  days: null               # ex. [mardi, mercredi, jeudi, samedi, dimanche]
+  runs_per_week_max: null  # ex. 6
+  long_run_day: null       # ex. dimanche
+  max_weekday_minutes: null
+
+history:
+  injuries: []             # à remplir, même anciennes : [{date: 2025-05, zone: genou gauche, notes: ...}]
+  notes: >-
+    Marathon de Rome le 22 mars 2026 (environ 3:55). Été 2026 orienté trail
+    (Contrevoz 77 km le 26 septembre), retour sur route en novembre à 55–62 km/semaine.
+    Le vélo sert surtout aux trajets (Ollon–Bex).
+
+preferences: []            # ex. "fractionné sur piste le mardi", "pas de course le vendredi"
+
+macro_plan:                # à détailler avec le coach une fois les dates fixées
+  - {phase: specifique_semi, jusqua: semi}
+  - {phase: recuperation, semaines: 1}
+  - {phase: specifique_marathon, jusqua: "Milan - 2 semaines"}
+  - {phase: affutage, semaines: 2}
+
+# Règles de check_plan (valeurs par défaut dans coach/profile.py), à ajuster avec l'expérience.
+rules:
+  max_increase: 0.10
+  max_quality: 2
+  long_max_share: 0.35
+  acwr_max: 1.3
+  pain_block_level: 4

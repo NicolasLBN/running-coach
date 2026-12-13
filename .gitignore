@@ -1,0 +1,11 @@
+# Données personnelles : restent locales
+*.csv
+coach.db
+*.ics
+.env
+.ui_token
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach running</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1b18; --muted: #6f6a61; --line: #e4e0d7;
+    --accent: #d9541e; --accent-soft: #f6d9cb; --ok: #2f7d4f; --ok-soft: #dcefe3;
+    --warn: #b7791f; --warn-soft: #f8ecd2; --bad: #b3261e; --bad-soft: #f7dcda;
+    --z1: #f3c6ae; --z3: #e48a5c; --z4: #a83a10;
+    --radius: 10px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --card: #201f1d; --ink: #ece8e1; --muted: #a29b90; --line: #34312d;
+      --accent: #f07a45; --accent-soft: #4a2c1f; --ok: #6cc58f; --ok-soft: #1f3a2a;
+      --warn: #e3b25a; --warn-soft: #3d311b; --bad: #ef7a72; --bad-soft: #43221f;
+      --z1: #6b3a24; --z3: #c4673b; --z4: #f3a37c; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .num, td.n, .kpi .v { font-variant-numeric: tabular-nums; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 24px; height: 56px; }
+  .brand { font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 2px; overflow-x: auto; }
+  nav button { border: 0; background: none; color: var(--muted); font: inherit; padding: 8px 12px;
+               border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  nav button:hover { color: var(--ink); background: var(--line); }
+  nav button[aria-current="page"] { color: var(--ink); background: var(--card); box-shadow: var(--shadow); font-weight: 600; }
+  .today { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+  section[hidden] { display: none; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  h3 { margin: 0 0 4px; font-size: 16px; }
+  .grid { display: grid; gap: 16px; }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+  .stack > * + * { margin-top: 24px; }
+  .kpi .l { color: var(--muted); font-size: 13px; }
+  .kpi .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; margin-top: 2px; }
+  .kpi .s { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--line); color: var(--ink); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th.n, td.n { text-align: right; }
+  .scroll { overflow-x: auto; }
+  /* graphique */
+  .chart svg { width: 100%; height: 220px; display: block; }
+  .chart .axis { fill: var(--muted); font-size: 11px; }
+  .chart .grid-line { stroke: var(--line); }
+  .chart .b { fill: var(--accent); }
+  .chart .b.cur { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 3 2; }
+  .chart .b:hover { opacity: .8; }
+  .chart .lbl { fill: var(--ink); font-size: 11px; font-weight: 600; }
+  .zones { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 10px 0 8px; }
+  .zones div:nth-child(1) { background: var(--z1); } .zones div:nth-child(2) { background: var(--z3); } .zones div:nth-child(3) { background: var(--z4); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  /* formulaires */
+  form .row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); }
+  label > input, label > select, label > textarea { margin-top: 4px; }
+  input, select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                            border-radius: 8px; padding: 8px 10px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  input[type=checkbox] { width: auto; margin-right: 6px; }
+  input[type=range] { padding: 0; accent-color: var(--accent); }
+  button.btn { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+               background: var(--accent); color: #fff; }
+  button.btn:disabled { opacity: .55; cursor: progress; }
+  button.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button.btn.ghost:hover { background: var(--line); }
+  button.btn.sm { padding: 4px 10px; font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg { font-size: 13.5px; margin-top: 10px; }
+  .msg.err { color: var(--bad); } .msg.ok { color: var(--ok); }
+  .result { margin-top: 14px; }
+  .big { font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  /* chat */
+  .chat { display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 420px; }
+  .log { flex: 1; overflow-y: auto; padding: 4px 2px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .bubble { max-width: 80%; padding: 10px 14px; border-radius: 14px; white-space: normal; }
+  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; }
+  .bubble ul { margin: 4px 0 8px; padding-left: 20px; }
+  .me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .bot.err { border-color: var(--bad); color: var(--bad); }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .tools code { font-size: 11.5px; background: var(--bg); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; color: var(--muted); }
+  .composer { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .composer textarea { resize: none; height: 46px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                  border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+  .chips button:hover { border-color: var(--accent); }
+  .typing { color: var(--muted); font-size: 13.5px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 0; }
+  .day { font-weight: 600; text-transform: capitalize; white-space: nowrap; }
+  /* téléphone */
+  @media (max-width: 640px) {
+    body { font-size: 16px; }                      /* 16 px : évite le zoom automatique d'iOS sur les champs */
+    .bar { flex-wrap: wrap; height: auto; padding: 8px 12px 0; gap: 4px 12px; }
+    .brand { padding: 4px 0; }
+    .today { font-size: 12px; }
+    nav { order: 3; width: 100%; padding-bottom: 6px; scrollbar-width: none; }
+    nav button { padding: 8px 10px; }
+    main { padding: 16px 12px 48px; }
+    .g2, .g4 { grid-template-columns: 1fr; }
+    .g4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi .v { font-size: 22px; }
+    .card { padding: 14px; }
+    .chat { height: calc(100dvh - 130px); }
+    .bubble { max-width: 92%; }
+    .composer #resetChat { display: none; }
+    .chart svg { height: 180px; }
+    td, th { padding: 6px 5px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Coach <span>running</span></div>
+    <nav id="nav">
+      <button data-tab="dash">Tableau de bord</button>
+      <button data-tab="coach">Coach</button>
+      <button data-tab="calc">Prédictions et allures</button>
+      <button data-tab="journal">Journal</button>
+      <button data-tab="plans">Plans</button>
+    </nav>
+    <div class="today" id="today"></div>
+  </div>
+</header>
+
+<main>
+  <!-- Tableau de bord -->
+  <section id="dash" class="stack">
+    <div class="grid g4" id="kpis"></div>
+    <div>
+      <h2>Objectifs</h2>
+      <div class="grid g2" id="goals"></div>
+    </div>
+    <div class="card chart">
+      <div class="actions" style="justify-content: space-between; margin-bottom: 6px;">
+        <h2 style="margin:0">Kilomètres de course par semaine</h2>
+        <span class="legend"><span><i style="background:var(--accent)"></i>semaine terminée</span>
+          <span><i style="background:var(--accent-soft);outline:1px dashed var(--accent)"></i>semaine en cours</span></span>
+      </div>
+      <div id="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Détail des semaines</h2>
+      <div class="scroll"><table id="weeks"></table></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Performances de référence</h2><div id="refs"></div></div>
+      <div class="card"><h2>Efficacité aérobie</h2>
+        <p class="small muted" style="margin-top:-6px">Allure médiane des sorties route de 5 à 16 km à FC moyenne 140–148. Plus rapide = meilleure forme aérobie.</p>
+        <div id="eff"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="syncBtn">Importer le dernier CSV</button>
+      <span class="msg" id="syncMsg"></span>
+    </div>
+  </section>
+
+  <!-- Coach -->
+  <section id="coach" hidden>
+    <div class="chat">
+      <div class="log" id="log"></div>
+      <div class="chips" id="suggest">
+        <button>Comment s'est passée ma semaine ?</button>
+        <button>Suis-je dans les temps pour 3h10 à Milan ?</button>
+        <button>Quelles allures pour mon prochain seuil ?</button>
+        <button>Dois-je lever le pied cette semaine ?</button>
+      </div>
+      <form class="composer" id="askForm">
+        <textarea id="question" placeholder="Pose ta question… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"></textarea>
+        <button class="btn" id="askBtn">Envoyer</button>
+        <button class="btn ghost" type="button" id="resetChat" title="Nouvelle conversation">Nouveau</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Calculs -->
+  <section id="calc" class="grid g2" hidden>
+    <div class="card">
+      <h3>Prédire un chrono</h3>
+      <p class="small muted" style="margin-top:0">À partir d'une course ou d'un test récent (formule de Riegel et VDOT de Daniels).</p>
+      <form id="predForm">
+        <div class="row">
+          <label>Distance de référence
+            <select name="km_sel">
+              <option value="5k">5 km</option><option value="10k" selected>10 km</option>
+              <option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
+              <option value="autre">Autre…</option>
+            </select></label>
+          <label class="other" hidden>Distance (km)<input name="km_autre" inputmode="decimal" placeholder="15"></label>
+          <label>Temps<input name="temps" placeholder="42:30" required pattern="\d{1,2}(:\d{2}){1,2}"></label>
+        </div>
+        <div class="row">
+          <label>Distance cible
+            <select name="cible_sel">
+              <option value="5k">5 km</option><option value="10k">10 km</option>
+              <option value="semi">Semi-marathon</option><option value="marathon" selected>Marathon</option>
+              <option value="autre">Autre…</option>
+            </select></label>
+          <label class="other" hidden>Distance (km)<input name="cible_autre" inputmode="decimal" placeholder="30"></label>
+        </div>
+        <button class="btn">Calculer</button>
+      </form>
+      <div class="result" id="predOut"></div>
+    </div>
+
+    <div class="card">
+      <h3>Allures d'entraînement</h3>
+      <p class="small muted" style="margin-top:0">Laisse vide pour partir de ta meilleure performance de référence récente.</p>
+      <form id="paceForm">
+        <div class="row">
+          <label>VDOT<input name="vdot" inputmode="decimal" placeholder="ex. 50"></label>
+          <label>ou distance (km)<input name="km" placeholder="semi, 10k, 15…"></label>
+          <label>et temps<input name="temps" placeholder="1:37:07"></label>
+        </div>
+        <button class="btn">Calculer</button>
+      </form>
+      <div class="result" id="paceOut"></div>
+    </div>
+  </section>
+
+  <!-- Journal -->
+  <section id="journal" class="stack" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Après la séance</h3>
+        <form id="logForm">
+          <div class="row">
+            <label>Date<input type="date" name="date"></label>
+            <label>Sommeil (h)<input name="sommeil" inputmode="decimal" placeholder="7.5"></label>
+          </div>
+          <label>Effort ressenti (RPE) : <b id="rpeVal">—</b>
+            <input type="range" name="rpe" min="0" max="10" value="0"></label>
+          <p class="small muted" style="margin:2px 0 12px">0 = non renseigné · 3 facile · 6 soutenu · 9 très dur</p>
+          <label style="margin-bottom:12px">Sensations<textarea name="texte" rows="2" placeholder="Jambes lourdes au début, bien ensuite…"></textarea></label>
+          <div class="row">
+            <label>Douleur : zone<input name="douleur_zone" placeholder="mollet droit"></label>
+            <label>niveau (0–10)<input name="douleur_niveau" type="number" min="0" max="10"></label>
+          </div>
+          <button class="btn">Enregistrer</button>
+          <div class="msg" id="logMsg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Course ou test de référence</h3>
+        <p class="small muted" style="margin-top:0">Sert à calculer ton VDOT, tes allures et tes prédictions.</p>
+        <form id="raceForm">
+          <div class="row">
+            <label>Date<input type="date" name="date" required></label>
+            <label>Nom<input name="nom" required placeholder="Corrida de Bulle"></label>
+          </div>
+          <div class="row">
+            <label>Distance<input name="km" required placeholder="10k, semi, 15…"></label>
+            <label>Temps<input name="temps" required placeholder="41:20"></label>
+          </div>
+          <label style="margin-bottom:12px; color: var(--ink)"><input type="checkbox" name="test">Test ou sortie, pas une course officielle</label>
+          <button class="btn">Ajouter</button>
+          <div class="msg" id="raceMsg"></div>
+        </form>
+      </div>
+    </div>
+    <div class="card"><h2>Dernières entrées du journal</h2><div class="scroll" id="journalList"></div></div>
+    <div class="card"><h2>Courses et tests</h2><div class="scroll" id="raceList"></div></div>
+  </section>
+
+  <!-- Plans -->
+  <section id="plans" class="stack" hidden>
+    <div class="card">
+      <h3>Proposer une semaine</h3>
+      <p class="small muted" style="margin-top:0">Le coach consulte tes données, rédige la semaine puis la fait vérifier par <code>check_plan</code>. Compte une à quelques minutes.</p>
+      <form id="planForm">
+        <div class="row">
+          <label>Lundi de la semaine<input type="date" name="semaine"></label>
+          <label style="grid-column: span 2">Contexte (facultatif)<input name="note" placeholder="Déplacement jeudi, pas de course possible"></label>
+        </div>
+        <button class="btn" id="planBtn">Proposer</button>
+        <span class="msg" id="planMsg"></span>
+      </form>
+    </div>
+    <div id="planList" class="stack"></div>
+  </section>
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fr = n => n == null ? "—" : String(n).replace(".", ",");
+const fmtDate = iso => iso ? new Date(iso + "T12:00").toLocaleDateString("fr-CH", { day: "numeric", month: "short" }) : "—";
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({ erreur: `Réponse illisible (${res.status})` }));
+  if (!res.ok) throw new Error(data.erreur || res.statusText);
+  return data;
+}
+
+/* --- Navigation --- */
+const loaded = {};
+function show(tab) {
+  document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== tab);
+  document.querySelectorAll("#nav button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  history.replaceState(null, "", "#" + tab);
+  if (!loaded[tab]) { loaded[tab] = true; ({ dash: loadDash, journal: loadJournal, plans: loadPlans, calc: () => pace({}) }[tab] || (() => {}))(); }
+  if (tab === "coach") $("#question").focus();
+}
+$("#nav").addEventListener("click", e => e.target.dataset.tab && show(e.target.dataset.tab));
+
+/* --- Tableau de bord --- */
+async function loadDash() {
+  let d;
+  try { d = await api("/api/dashboard"); } catch (e) { $("#kpis").innerHTML = `<div class="card msg err">${esc(e.message)}</div>`; return; }
+  $("#today").textContent = new Date(d.aujourdhui + "T12:00").toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" });
+  const c = d.charge, i28 = c.intensite_28j || {};
+  const ratio = c.ratio_7j_28j;
+  const ratioBadge = ratio == null ? "" : ratio > 1.3 ? `<span class="badge bad">trop vite</span>` : ratio < 0.8 ? `<span class="badge warn">en baisse</span>` : `<span class="badge ok">zone sûre</span>`;
+  const tsbBadge = c.tsb == null ? "" : c.tsb < -20 ? `<span class="badge bad">très fatigué</span>` : c.tsb < -10 ? `<span class="badge warn">fatigue</span>` : c.tsb > 5 ? `<span class="badge ok">frais</span>` : `<span class="badge">équilibré</span>`;
+  $("#kpis").innerHTML = `
+    <div class="card kpi"><div class="l">Forme (CTL)</div><div class="v">${fr(c.ctl_forme)}</div><div class="s">charge moyenne sur 6 semaines</div></div>
+    <div class="card kpi"><div class="l">Fatigue (ATL) · Fraîcheur (TSB)</div><div class="v">${fr(c.atl_fatigue)} · ${fr(c.tsb)}</div><div class="s">${tsbBadge}</div></div>
+    <div class="card kpi"><div class="l">Ratio de charge 7 j / 28 j</div><div class="v">${fr(ratio)}</div><div class="s">${ratioBadge} cible 0,8 à 1,3</div></div>
+    <div class="card kpi"><div class="l">Intensité sur 28 jours</div><div class="v">${i28.pct_z1_z2 ?? "—"} %<span class="small muted" style="font-weight:400"> en Z1–Z2</span></div>
+      <div class="zones" title="Z1–Z2 ${i28.pct_z1_z2} % · Z3 ${i28.pct_z3} % · Z4+ ${i28.pct_z4_plus} %">
+        <div style="width:${i28.pct_z1_z2 || 0}%"></div><div style="width:${i28.pct_z3 || 0}%"></div><div style="width:${i28.pct_z4_plus || 0}%"></div></div>
+      <div class="legend"><span><i style="background:var(--z1)"></i>Z1–2</span><span><i style="background:var(--z3)"></i>Z3 ${i28.pct_z3 ?? "—"} %</span><span><i style="background:var(--z4)"></i>Z4+ ${i28.pct_z4_plus ?? "—"} %</span></div></div>`;
+
+  $("#goals").innerHTML = d.objectifs.map(g => {
+    const late = g.ecart_s > 0;
+    return `<div class="card">
+      <div class="actions" style="justify-content:space-between"><h3>${esc(g.nom)}</h3>${g.priorite ? `<span class="badge accent">priorité ${esc(g.priorite)}</span>` : ""}</div>
+      <div class="small muted">${esc(String(g.date || "").replace("-XX", ""))} · objectif <b style="color:var(--ink)">${esc(g.objectif)}</b></div>
+      ${g.prediction ? `<div class="actions" style="margin-top:10px; align-items: baseline">
+        <span class="big">${esc(g.prediction)}</span><span class="muted small">prédit aujourd'hui</span>
+        <span class="badge ${late ? "warn" : "ok"}">${late ? esc(g.ecart) + " à gagner" : esc(g.ecart) + " d'avance"}</span></div>` : `<p class="muted small">Ajoute une course de référence pour une prédiction.</p>`}
+    </div>`;
+  }).join("") || `<p class="muted">Aucun objectif dans profile.yaml.</p>`;
+
+  drawChart(d.semaines);
+  const pct = v => v == null ? "—" : v + " %";
+  $("#weeks").innerHTML = `<thead><tr><th>Semaine du</th><th class="n">km</th><th class="n">Sorties</th><th class="n">Longue</th><th class="n">D+</th><th class="n">Durée</th><th class="n">Z1–2</th><th class="n">Z3</th><th class="n">Z4+</th><th class="n">Vélo</th></tr></thead><tbody>` +
+    d.semaines.slice().reverse().map(w => `<tr><td>${fmtDate(w.semaine)} ${w.en_cours ? `<span class="badge">en cours</span>` : ""}</td>
+      <td class="n"><b>${fr(w.km)}</b></td><td class="n">${w.sorties}</td><td class="n">${fr(w.longue_km)}</td><td class="n">${w.dplus_m} m</td><td class="n">${w.duree}</td>
+      <td class="n">${pct(w.pct_z1_z2)}</td><td class="n">${pct(w.pct_z3)}</td><td class="n">${pct(w.pct_z4_plus)}</td><td class="n">${fr(w.velo_h)} h</td></tr>`).join("") + "</tbody>";
+
+  $("#refs").innerHTML = d.references.length ? `<table><tbody>${d.references.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.nom)}<div class="small muted">${esc(r.source)}</div></td><td class="n">${fr(r.distance_km)} km</td><td class="n"><b>${esc(r.temps)}</b></td><td class="n"><span class="badge accent">VDOT ${fr(r.vdot)}</span></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Aucune performance sur 120 jours.</p>`;
+  $("#eff").innerHTML = d.efficacite.length ? `<table><thead><tr><th>Mois</th><th class="n">Allure médiane</th><th class="n">Sorties</th></tr></thead><tbody>${d.efficacite.slice().reverse().map(e => `<tr><td>${esc(e.mois)}</td><td class="n"><b>${esc(e.allure_mediane)}</b></td><td class="n">${e.sorties}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Pas assez de sorties comparables.</p>`;
+}
+
+function drawChart(weeks) {
+  const W = 760, H = 220, L = 34, B = 26, T = 18, R = 6;
+  const max = Math.max(10, ...weeks.map(w => w.km));
+  const step = max > 80 ? 20 : 10, top = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const bw = (W - L - R) / weeks.length;
+  let svg = "";
+  for (let v = 0; v <= top; v += step) svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  weeks.forEach((w, i) => {
+    const x = L + i * bw + bw * 0.18, wd = bw * 0.64, h = y(0) - y(w.km);
+    svg += `<rect class="b ${w.en_cours ? "cur" : ""}" x="${x}" y="${y(w.km)}" width="${wd}" height="${Math.max(h, 0)}" rx="3"><title>Semaine du ${fmtDate(w.semaine)} : ${fr(w.km)} km, ${w.sorties} sorties, longue ${fr(w.longue_km)} km</title></rect>`;
+    svg += `<text class="lbl" x="${x + wd / 2}" y="${y(w.km) - 5}" text-anchor="middle">${Math.round(w.km)}</text>`;
+    svg += `<text class="axis" x="${x + wd / 2}" y="${H - 8}" text-anchor="middle">${fmtDate(w.semaine)}</text>`;
+  });
+  $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Kilomètres par semaine">${svg}</svg>`;
+}
+
+$("#syncBtn").addEventListener("click", async e => {
+  e.target.disabled = true; $("#syncMsg").className = "msg"; $("#syncMsg").textContent = "Import…";
+  try {
+    const r = await api("/api/sync", {});
+    $("#syncMsg").className = "msg ok";
+    $("#syncMsg").textContent = `${r.source} : ${r.ajoutees} ajoutées, ${r.mises_a_jour} mises à jour, ${r.total} au total.`;
+    loadDash();
+  } catch (err) { $("#syncMsg").className = "msg err"; $("#syncMsg").textContent = err.message; }
+  e.target.disabled = false;
+});
+
+/* --- Coach --- */
+let session = sessionStorage.getItem("coachSession");
+const history_ = JSON.parse(sessionStorage.getItem("coachLog") || "[]");
+
+function md(text) {  // markdown minimal : gras, italique, listes, paragraphes
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1<i>$2</i>").replace(/`(.+?)`/g, "<code>$1</code>");
+  return text.split(/\n{2,}/).map(block => {
+    const lines = block.split("\n");
+    if (lines.every(l => /^\s*([-*•]|\d+[.)])\s+/.test(l))) return "<ul>" + lines.map(l => "<li>" + inline(l.replace(/^\s*([-*•]|\d+[.)])\s+/, "")) + "</li>").join("") + "</ul>";
+    return "<p>" + lines.map(inline).join("<br>") + "</p>";
+  }).join("");
+}
+
+function bubble(m) {
+  const div = document.createElement("div");
+  div.className = "bubble " + (m.role === "user" ? "me" : "bot") + (m.err ? " err" : "");
+  div.innerHTML = m.role === "user" ? esc(m.text).replace(/\n/g, "<br>") : md(m.text);
+  if (m.outils?.length) div.innerHTML += `<div class="tools">${m.outils.map(t => `<code>${esc(t)}</code>`).join("")}</div>`;
+  $("#log").appendChild(div);
+  $("#log").scrollTop = $("#log").scrollHeight;
+  return div;
+}
+function renderLog() {
+  $("#log").innerHTML = history_.length ? "" : `<div class="empty">Le coach connaît ta fiche athlète et peut consulter tes données.<br>Les chiffres viennent des calculs, pas du modèle.</div>`;
+  history_.forEach(bubble);
+  $("#suggest").hidden = history_.length > 0;
+}
+renderLog();
+
+async function send(q) {
+  q = q.trim(); if (!q) return;
+  if (!history_.length) $("#log").innerHTML = "";
+  $("#suggest").hidden = true;
+  const m = { role: "user", text: q }; history_.push(m); bubble(m);
+  $("#question").value = ""; $("#askBtn").disabled = true;
+  const wait = document.createElement("div"); wait.className = "typing"; $("#log").appendChild(wait);
+  const t0 = Date.now(), tick = setInterval(() => wait.textContent = `Le coach réfléchit… ${Math.round((Date.now() - t0) / 1000)} s`, 500);
+  try {
+    const r = await api("/api/ask", { question: q, session });
+    session = r.session; sessionStorage.setItem("coachSession", session);
+    const a = { role: "bot", text: r.reponse, outils: r.outils }; history_.push(a);
+    wait.remove(); bubble(a);
+  } catch (e) { wait.remove(); bubble({ role: "bot", text: e.message, err: true }); }
+  clearInterval(tick);
+  sessionStorage.setItem("coachLog", JSON.stringify(history_));
+  $("#askBtn").disabled = false; $("#question").focus();
+}
+$("#askForm").addEventListener("submit", e => { e.preventDefault(); send($("#question").value); });
+$("#question").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!$("#askBtn").disabled) send(e.target.value); } });
+$("#suggest").addEventListener("click", e => e.target.tagName === "BUTTON" && send(e.target.textContent));
+$("#resetChat").addEventListener("click", () => {
+  session = null; history_.length = 0; sessionStorage.removeItem("coachSession"); sessionStorage.removeItem("coachLog"); renderLog();
+});
+
+/* --- Calculs --- */
+document.querySelectorAll("#predForm select").forEach(sel => sel.addEventListener("change", () => {
+  sel.closest("label").nextElementSibling.hidden = sel.value !== "autre";
+}));
+const dist = (f, k) => f[k + "_sel"].value === "autre" ? f[k + "_autre"].value : f[k + "_sel"].value;
+$("#predForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, out = $("#predOut");
+  try {
+    const r = await api("/api/predict?" + new URLSearchParams({ km: dist(f, "km"), temps: f.temps.value, cible: dist(f, "cible") }));
+    out.innerHTML = `<div class="grid g2" style="grid-template-columns:1fr 1fr">
+      <div><div class="small muted">VDOT (Daniels)</div><div class="big">${esc(r.vdot_daniels.temps)}</div><div class="small muted">${esc(r.vdot_daniels.allure)}</div></div>
+      <div><div class="small muted">Riegel</div><div class="big">${esc(r.riegel.temps)}</div><div class="small muted">${esc(r.riegel.allure)}</div></div></div>
+      <p class="small muted">${esc(r.reference)} → ${fr(r.cible_km)} km. Estimation qui suppose un entraînement adapté à la distance cible.</p>`;
+  } catch (err) { out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+});
+
+async function pace(params) {
+  const out = $("#paceOut");
+  try {
+    const r = await api("/api/paces?" + new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))));
+    if (r.erreur) { out.innerHTML = `<div class="msg err">${esc(r.erreur)}</div>`; return; }
+    const names = { E_endurance: ["E", "Endurance"], M_marathon: ["M", "Allure marathon"], T_seuil: ["T", "Seuil"], I_intervalles: ["I", "Intervalles (VMA)"], R_repetitions: ["R", "Répétitions"] };
+    out.innerHTML = `<div class="actions" style="align-items:baseline"><span class="big">VDOT ${fr(r.vdot)}</span><span class="small muted">${esc(r.source)}</span></div>
+      <table style="margin-top:8px"><tbody>${Object.entries(r.allures).map(([k, v]) => `<tr><td><span class="badge accent">${names[k][0]}</span> ${names[k][1]}</td><td class="n"><b>${esc(v)}</b></td></tr>`).join("")}</tbody></table>
+      <h2 style="margin-top:16px">Chronos équivalents</h2>
+      <table><tbody>${Object.entries(r.predictions).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n"><b>${esc(v)}</b></td></tr>`).join("")}</tbody></table>`;
+  } catch (err) { out.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+}
+$("#paceForm").addEventListener("submit", e => { e.preventDefault(); const f = e.target; pace({ vdot: f.vdot.value, km: f.km.value, temps: f.temps.value }); });
+
+/* --- Journal --- */
+const rpe = $("#logForm").rpe;
+rpe.addEventListener("input", () => $("#rpeVal").textContent = rpe.value === "0" ? "—" : rpe.value + "/10");
+const today = new Date().toISOString().slice(0, 10);
+$("#logForm").date.value = today;
+
+async function submitForm(form, path, msgEl, body, after) {
+  const btn = form.querySelector("button.btn"); btn.disabled = true; msgEl.className = "msg"; msgEl.textContent = "";
+  try { await api(path, body); msgEl.className = "msg ok"; msgEl.textContent = "Enregistré."; after(); }
+  catch (e) { msgEl.className = "msg err"; msgEl.textContent = e.message; }
+  btn.disabled = false;
+}
+$("#logForm").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target;
+  submitForm(f, "/api/journal", $("#logMsg"), {
+    date: f.date.value, rpe: f.rpe.value === "0" ? null : f.rpe.value, texte: f.texte.value, sommeil: f.sommeil.value.replace(",", "."),
+    douleur_zone: f.douleur_zone.value, douleur_niveau: f.douleur_niveau.value,
+  }, () => { f.reset(); f.date.value = today; $("#rpeVal").textContent = "—"; loadJournal(); loaded.dash = false; });
+});
+$("#raceForm").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target;
+  submitForm(f, "/api/races", $("#raceMsg"), { date: f.date.value, nom: f.nom.value, km: f.km.value.replace(",", "."), temps: f.temps.value, test: f.test.checked },
+    () => { f.reset(); loadJournal(); loaded.dash = false; });
+});
+
+async function loadJournal() {
+  const [j, r] = await Promise.all([api("/api/journal"), api("/api/races")]).catch(e => [{ entrees: [] }, { courses: [] }]);
+  $("#journalList").innerHTML = j.entrees.length ? `<table><thead><tr><th>Date</th><th class="n">RPE</th><th>Sensations</th><th>Douleur</th><th class="n">Sommeil</th></tr></thead><tbody>${j.entrees.map(x => `<tr>
+    <td>${fmtDate(x.date)}</td><td class="n">${x.rpe ?? "—"}</td><td>${esc(x.feeling || "")}</td>
+    <td>${x.pain_level != null ? `<span class="badge ${x.pain_level >= 4 ? "bad" : "warn"}">${esc(x.pain_zone)} ${x.pain_level}/10</span>` : ""}</td>
+    <td class="n">${x.sleep_h != null ? fr(x.sleep_h) + " h" : ""}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="empty">Rien encore. Un RPE après chaque sortie aide beaucoup le coach.</p>`;
+  $("#raceList").innerHTML = r.courses.length ? `<table><thead><tr><th>Date</th><th>Nom</th><th class="n">Distance</th><th class="n">Temps</th><th class="n">VDOT</th></tr></thead><tbody>${r.courses.map(x => `<tr>
+    <td>${fmtDate(x.date)}</td><td>${esc(x.nom)} ${x.course ? "" : `<span class="badge">test</span>`}</td><td class="n">${fr(x.km)} km</td><td class="n"><b>${esc(x.temps)}</b></td><td class="n">${fr(x.vdot)}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="empty">Aucune course enregistrée : le VDOT vient alors de ta meilleure sortie.</p>`;
+}
+
+/* --- Plans --- */
+const STATUS = { propose: ["proposé", ""], valide: ["validé", "accent"], realise: ["réalisé", "ok"], abandonne: ["abandonné", "bad"] };
+(() => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); $("#planForm").semaine.value = d.toISOString().slice(0, 10); })();
+
+async function loadPlans() {
+  let r;
+  try { r = await api("/api/plans"); } catch (e) { $("#planList").innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  $("#planList").innerHTML = r.plans.length ? r.plans.map(p => {
+    const [label, cls] = STATUS[p.statut] || [p.statut, ""];
+    const seances = p.plan.seances || [];
+    const total = seances.reduce((s, x) => s + (+x.distance_km || 0), 0);
+    return `<div class="card">
+      <div class="actions" style="justify-content:space-between">
+        <div><h3>Semaine du ${fmtDate(p.semaine)} <span class="badge ${cls}">${label}</span></h3><div class="small muted">Plan n° ${p.id} · ${fr(Math.round(total * 10) / 10)} km au total</div></div>
+        <div class="actions">
+          ${p.statut === "propose" ? `<button class="btn sm" data-act="validate" data-id="${p.id}">Valider</button>` : ""}
+          ${p.statut === "valide" ? `<button class="btn sm" data-act="done" data-id="${p.id}">Marquer réalisé</button>` : ""}
+          ${["propose", "valide"].includes(p.statut) ? `<button class="btn sm ghost" data-act="drop" data-id="${p.id}">Abandonner</button>` : ""}
+          <a class="btn sm ghost" style="text-decoration:none; font-weight:600; font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:8px; color:var(--ink)" href="/api/plans/${p.id}.ics">Agenda (.ics)</a>
+        </div>
+      </div>
+      ${p.justification ? `<div class="small" style="margin:10px 0">${md(p.justification)}</div>` : ""}
+      <div class="scroll"><table><tbody>${seances.map(s => `<tr><td class="day">${esc(s.jour)}</td><td><span class="badge ${s.type === "repos" ? "" : "accent"}">${esc(s.type)}</span></td>
+        <td class="n">${s.distance_km ? fr(s.distance_km) + " km" : ""}</td><td class="n">${esc(s.allure || "")}</td><td>${esc(s.contenu || "")}</td></tr>`).join("")}</tbody></table></div>
+    </div>`;
+  }).join("") : `<p class="empty">Aucun plan pour l'instant.</p>`;
+}
+$("#planList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  b.disabled = true;
+  try { await api("/api/plans/status", { id: b.dataset.id, action: b.dataset.act }); loadPlans(); } catch (err) { alert(err.message); b.disabled = false; }
+});
+$("#planForm").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target, msg = $("#planMsg");
+  $("#planBtn").disabled = true; msg.className = "msg";
+  const t0 = Date.now(), tick = setInterval(() => msg.textContent = `Le coach prépare la semaine… ${Math.round((Date.now() - t0) / 1000)} s`, 500);
+  try {
+    const r = await api("/api/plans/propose", { semaine: f.semaine.value, note: f.note.value });
+    msg.className = "msg " + (r.check.ok ? "ok" : "err");
+    msg.textContent = r.check.ok ? `Plan n° ${r.id} vérifié en ${r.essais} essai(s).` : `Plan n° ${r.id} refusé par check_plan : ${r.check.violations.join(" · ")}`;
+    loadPlans();
+  } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
+  clearInterval(tick); $("#planBtn").disabled = false;
+});
+
+const start = location.hash.slice(1);
+show(["dash", "coach", "calc", "journal", "plans"].includes(start) ? start : "dash");
+</script>
+</body>
+</html>
